@@ -1,3 +1,2 @@
 # scripts of this run; name@1510 compares main with that pull request
-minimal
-resample-edges
+motion-border
