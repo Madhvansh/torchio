@@ -359,6 +359,7 @@ class TestPartialInputBounds:
         out = result.t1.data.flatten().tolist()
         assert out == pytest.approx([0.0, 0.0, 1.0])
 
+
 class TestBatchInputRange:
     def test_input_range_is_computed_per_sample(self) -> None:
         narrow = tio.Subject(

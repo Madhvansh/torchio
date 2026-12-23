@@ -45,6 +45,8 @@ jobs:
       matrix:
         one: ${{ fromJSON(needs.select.outputs.cases) }}
     steps:
+      - name: Keep line endings as they are
+        run: git config --global core.autocrlf false
       - name: Get the scripts
         uses: actions/checkout@v7
         with:
@@ -58,7 +60,7 @@ jobs:
         env:
           CASE: ${{ matrix.one.case }}
           PYTHONUTF8: "1"
-        run: python harness-branch/suites/suite.py
+        run: ${{ startsWith(matrix.one.os, 'windows') && 'python' || 'python3' }} harness-branch/suites/suite.py
       - name: Keep results
         if: always()
         uses: actions/upload-artifact@v7

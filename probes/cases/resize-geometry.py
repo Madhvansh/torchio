@@ -61,7 +61,7 @@ def centroid(image):
     return image.affine.numpy()[:3] @ np.append(index, 1.0)
 
 
-for target in ((8, 6, 5), (32, 24, 20)):
+for target in ((8, 6, 5), (11, 7, 7), (32, 24, 20)):
 
     def label_centroid(target=target):
         before = tio.LabelMap(seg, affine=OBLIQUE)
@@ -73,7 +73,7 @@ for target in ((8, 6, 5), (32, 24, 20)):
         differ = int((after.data[0].numpy() != want).sum())
         return (
             f"{ok(differ == 0)}, {differ} of {want.size} voxels differ from SimpleITK;"
-            f" center of the label moved by {shift:.2f} mm, values {after.data.unique().tolist()}"
+            f" center of the label moved by {shift:.2f} mm, with SimpleITK by {np.linalg.norm(centroid(before) - centroid(tio.LabelMap(torch.as_tensor(want.copy())[None], affine=after.affine))):.2f} mm"
         )
 
     attempt(f"  to {target}", label_centroid)

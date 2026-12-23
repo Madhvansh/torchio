@@ -1,5 +1,5 @@
 # title: Resampling integer images: rounded or cut off?
-# refs: main | ready | all
+# refs: main | all
 from common import *
 
 affine = make_affine((2, 2, 2))
@@ -16,6 +16,10 @@ print("\nA constant image of 100 (int16), 2 mm to 1 mm:")
 for order in ("linear", "cubic"):
     out = tio.Resample(1, image_interpolation=order)(tio.ScalarImage(constant, affine=affine)).data
     print(f"  {order}: {out.dtype}, value -> voxels: {values(out)}")
+flat = to_sitk(constant[0].numpy(), affine)
+fine = to_sitk(np.zeros((24, 24, 24), dtype=np.float32), make_affine((1, 1, 1), origin=(-12.5, 6.5, 29.5)))
+out = sitk.Resample(flat, fine, sitk.Transform(), sitk.sitkLinear, 100.0, sitk.sitkInt16)
+print(f"  SimpleITK, linear: value -> voxels: {values(torch.as_tensor(sitk.GetArrayFromImage(out).astype(np.int16)))}")
 print("\nThe same on a grid shifted by a third of a voxel, away from the border:")
 for name, transform in {
     "Affine(translation=0.7)": tio.Affine(translation=0.7),

@@ -4,6 +4,7 @@ CASE is "label@step+step". Labels are those of probes/run.py. Steps:
     lock    refresh uv.lock after the merge
     newest  move every locked package to its newest release
     suite   the test suite on Python 3.13
+    nomonai the test suite on Python 3.14 without the tests of the MONAI adapter
     full    the test suite on 3.10 and 3.14, format, lint, types, docs
     prek    the pre-commit hooks on all files
 """
@@ -21,6 +22,7 @@ import run  # noqa: E402
 
 ROOT, OUT, REPO, ENV = run.ROOT, run.OUT, run.REPO, run.ENV
 TREE = ROOT / "tree"
+ON_V1 = LABEL.rstrip("p") in ("v1", "v1set", "1445", "1558")
 result = {"label": LABEL, "steps": STEPS}
 
 
@@ -30,7 +32,7 @@ def tox(version, name, posargs=()):
         "UV_PROJECT_ENVIRONMENT": str(ROOT / f"dev-{version}"),
     }
     args = ["uv", "run", "--locked", "--only-group", "dev", "tox"]
-    if LABEL == "v1" or LABEL.rstrip("p") in ("1445", "1558"):
+    if ON_V1:
         args = ["uvx", "--python", version, "--with", "tox-uv", "tox"]
     args += ["--workdir", str(ROOT / f"tox-{version}"), "-e", name]
     return run.sh([*args, *(["--", *posargs] if posargs else [])], cwd=TREE, env=env, timeout=1700)
@@ -38,8 +40,10 @@ def tox(version, name, posargs=()):
 
 def suite(version):
     xml = OUT / f"suite-{version}.xml"
-    name = "pytest" if LABEL == "v1" or LABEL.rstrip("p") in ("1445", "1558") else "test"
-    code, text = tox(version, name, ["-m", "not slow", f"--junitxml={xml.as_posix()}"])
+    name = "pytest" if ON_V1 else "test"
+    extra = ["--ignore=tests/test_monai_adapter.py"] if "nomonai" in STEPS else []
+    options = ["-m", "not slow", f"--junitxml={xml.as_posix()}", *extra]
+    code, text = tox(version, name, options)
     (OUT / f"suite-{version}.log").write_text(text, encoding="utf-8")
     cases = list(ET.parse(xml).getroot().iter("testcase")) if xml.exists() else []
     failed = {}
@@ -70,7 +74,7 @@ def main():
     run.sh(["git", "clone", "-q", run.UPSTREAM, str(REPO)], cwd=ROOT, check=True)
     run.git("config", "user.name", "triage")
     run.git("config", "user.email", "triage@example.invalid")
-    base = "v1" if LABEL == "v1" or LABEL.rstrip("p") in ("1445", "1558") else "main"
+    base = "v1" if ON_V1 else "main"
     label = LABEL if LABEL not in ("main", "v1") else base
     tree, problem, notes = run.build_tree(label, run.BASES[base], TREE)
     result["notes"] = notes
@@ -86,6 +90,7 @@ def main():
         result["lock"] = {"exit": code, "tail": text[-3500:]}
     result["suite"] = {}
     versions = ["3.10", "3.14"] if "full" in steps else ["3.13"] if "suite" in steps else []
+    versions = ["3.14"] if "nomonai" in steps else versions
     for version in versions:
         result["suite"][version] = suite(version)
         save()
