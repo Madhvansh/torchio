@@ -1,25 +1,4 @@
 # scripts of this run; name@1510 compares main with that pull request
-resample-two-images
-resample-two-images-v1
-mixed-images-v1
-one-slice
-integer-images
 resize-geometry
-broad@all
 broad@stack
 broad@everything
-broad@1566
-broad@1507
-broad@1571
-first-image@everything
-include-exclude@everything
-labels-batch@everything
-normalize-batch@everything
-affine-elastic-order@everything
-annotations-lost@everything
-labels-to-image-compose@everything
-motion@everything
-resample-edges@everything
-resize-geometry@everything
-missing-image@everything
-normalize-one-bound@everything

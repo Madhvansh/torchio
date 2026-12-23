@@ -641,6 +641,7 @@ def _resolve_batch_size(
             raise ValueError(msg)
     return reference_size
 
+
 def _slice_batched_value(value: Any, index: int) -> Any:
     """Slice one batch element out of a per-instance parameter value.
 

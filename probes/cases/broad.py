@@ -177,7 +177,10 @@ def content(value):
         result["tensors"][name] = torch.as_tensor(np.array(array) if isinstance(array, np.ndarray) else array.detach().clone())
         result["affines"][name] = torch.as_tensor(np.array(affine), dtype=torch.float64)
         result.setdefault("classes", {})[name] = type(image).__name__
-    history = getattr(value, "applied_transforms", None)
+    if hasattr(value, "histories"):
+        history = value.histories[0]
+    else:
+        history = getattr(value, "applied_transforms", None)
     if history is not None:
         result["history"] = [t.name for t in history]
     return result

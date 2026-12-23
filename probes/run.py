@@ -109,6 +109,12 @@ def build_tree(label, base, tree=None):
             git("commit", "-q", "-m", f"Suggested change to PR {number}", cwd=tree)
             _, stat = git("diff", "--stat", "HEAD~1", cwd=tree)
             notes.append(f"PR {number}: suggested change applied, {stat.strip().splitlines()[-1].strip()}")
+    last = PROBES / "patches" / f"{label}.patch"
+    if label in SETS and last.exists():
+        git("apply", "--index", str(last), cwd=tree)
+        git("commit", "-q", "-m", "Adapt tests to the merged result", cwd=tree)
+        _, names = git("diff", "--name-only", "HEAD~1", cwd=tree)
+        notes.append(f"adapted to the merged result: {', '.join(names.split())}")
     return tree, "", notes
 
 

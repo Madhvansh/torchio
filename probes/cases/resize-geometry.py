@@ -12,7 +12,7 @@ def positions(label, shape, target, affine, build):
     claimed = (np.linalg.inv(affine) @ out.affine.numpy() @ index)[:3]
     read = out.data.numpy().reshape(3, -1)
     limits = np.array(shape).reshape(3, 1) - 1
-    inside = ((claimed >= 0) & (claimed <= limits)).all(axis=0)
+    inside = ((claimed > -1e-6) & (claimed < limits + 1e-6)).all(axis=0)
     error = np.abs(claimed - read)[:, inside].max() if inside.any() else np.nan
     spacing = [round(s, 3) for s in out.affine.spacing]
     return f"{ok(error < 0.01)}, off by up to {error:.3f} input voxels, new spacing {spacing}"

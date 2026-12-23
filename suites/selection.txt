@@ -1,10 +1,2 @@
 # runner | group of pull requests @ steps
-ubuntu-24.04 | all@full
 ubuntu-24.04 | everything@full
-ubuntu-24.04 | locks@full
-ubuntu-24.04 | v1set@full
-ubuntu-24.04 | main@newest+nomonai
-windows-2025 | ready@suite
-windows-2025 | 1545p@suite
-macos-15 | main@suite
-macos-15 | ready@suite
