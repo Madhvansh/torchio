@@ -1,4 +1,2 @@
 # scripts of this run; name@1510 compares main with that pull request
-resize-geometry
-broad@stack
-broad@everything
+minimal
