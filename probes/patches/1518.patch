@@ -1,0 +1,17 @@
+diff --git a/src/torchio/transforms/intensity/normalize.py b/src/torchio/transforms/intensity/normalize.py
+index 245e03b5..9eab0d3c 100644
+--- a/src/torchio/transforms/intensity/normalize.py
++++ b/src/torchio/transforms/intensity/normalize.py
+@@ -372,10 +372,8 @@ def _broadcast_ranges(
+         A `(min, max)` pair of tensors shaped `(B, 1, ..., 1)`.
+     """
+     shape = (len(ranges),) + (1,) * (data.ndim - 1)
+-    kwargs = {"dtype": data.dtype, "device": data.device}
+-    mins = torch.tensor([low for low, _ in ranges], **kwargs).reshape(shape)
+-    maxs = torch.tensor([high for _, high in ranges], **kwargs).reshape(shape)
+-    return mins, maxs
++    pairs = torch.tensor(ranges, dtype=data.dtype, device=data.device)
++    return pairs[:, 0].reshape(shape), pairs[:, 1].reshape(shape)
+ 
+ 
+ def _out_min_and_range(

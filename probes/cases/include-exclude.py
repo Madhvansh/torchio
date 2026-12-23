@@ -1,5 +1,5 @@
 # title: Which transforms change an image that was excluded?
-# refs: main | 1516 | 1521 | 1516+1521 | 1527 | 1551
+# refs: main | 1516 | 1521 | 1516+1521 | 1527 | 1551 | ready | all
 from common import *
 
 shape = (12, 10, 8)

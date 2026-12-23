@@ -1,0 +1,14 @@
+# The test files of one pull request, run on the source of another.
+# tests of | source of
+1510 | 1512
+1512 | 1510
+1510 | 1537
+1512 | 1537
+1498 | 1536
+1536 | 1498
+1516 | 1527
+1521 | 1527
+1551 | 1527
+1551 | ready+1549p
+1549 | ready+1549p
+1527 | 1551p

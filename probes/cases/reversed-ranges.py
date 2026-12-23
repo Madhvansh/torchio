@@ -1,5 +1,5 @@
 # title: Reversed parameter ranges
-# refs: main | 1568
+# refs: main | 1568 | 1568p
 from common import *
 
 x = torch.rand(1, 12, 12, 12)

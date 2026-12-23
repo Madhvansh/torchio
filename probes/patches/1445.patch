@@ -1,0 +1,35 @@
+diff --git a/src/torchio/data/image.py b/src/torchio/data/image.py
+index 649948f3..e2ba4672 100644
+--- a/src/torchio/data/image.py
++++ b/src/torchio/data/image.py
+@@ -256,6 +256,8 @@ class Image(dict[str, object]):
+                 reader=self.reader,
+             )
+         new_image.path = self.path
++        new_image[PATH] = self[PATH]
++        new_image[STEM] = self[STEM]
+         for key, value in extra_kwargs.items():
+             new_image[key] = value
+         return new_image
+diff --git a/src/torchio/transforms/preprocessing/spatial/crop.py b/src/torchio/transforms/preprocessing/spatial/crop.py
+index 8d0c1e09..07ceec46 100644
+--- a/src/torchio/transforms/preprocessing/spatial/crop.py
++++ b/src/torchio/transforms/preprocessing/spatial/crop.py
+@@ -3,6 +3,8 @@ from copy import deepcopy
+ import numpy as np
+ from nibabel.affines import apply_affine
+ 
++from ....constants import PATH
++from ....constants import STEM
+ from ....data.image import Image
+ from ....data.subject import Subject
+ from .bounds_transform import BoundsTransform
+@@ -116,6 +118,8 @@ class Crop(BoundsTransform):
+                 affine=new_affine,
+             )
+             new_image.path = image.path
++            new_image[PATH] = image[PATH]
++            new_image[STEM] = image[STEM]
+             return new_image
+         else:
+             image.set_data(image.data[:, i0:i1, j0:j1, k0:k1].clone())

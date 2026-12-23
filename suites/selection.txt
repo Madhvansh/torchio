@@ -1,0 +1,19 @@
+# runner | group of pull requests @ steps
+ubuntu-24.04 | ready@full
+ubuntu-24.04 | all@full
+ubuntu-24.04 | 1501@full
+ubuntu-24.04 | stack@full
+ubuntu-24.04 | 1505@lock+full
+ubuntu-24.04 | main@newest+full
+ubuntu-24.04 | main@prek
+ubuntu-24.04 | 1519@prek
+ubuntu-24.04 | 1549p@full
+ubuntu-24.04 | 1551p@full
+ubuntu-24.04 | 1564p@full
+ubuntu-24.04 | 1518p@full
+ubuntu-24.04 | 1568p@full
+ubuntu-24.04 | 1485p@full
+ubuntu-24.04 | 1445p@full
+windows-2025 | main@suite
+windows-2025 | 1545@suite
+windows-2025 | 1545p@suite

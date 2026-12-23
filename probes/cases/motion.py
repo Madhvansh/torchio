@@ -1,5 +1,5 @@
 # title: Motion: 2D images, direction of the movement, repeatability
-# refs: main | 1485 | 1507
+# refs: main | 1485 | 1485p | 1507 | all
 from torchio.transforms.intensity import motion as module
 
 from common import *
@@ -38,16 +38,6 @@ for shape, degrees, translation in (
         return f"{ok(error < 0.02)}, reads {error:.2f} voxels away from where Affine reads"
 
     attempt(f"  shape {shape}, degrees {degrees}, translation {translation}", run)
-
-print("\nA rotated ball must keep its shape. Width of a 9-voxel ball after 30 degrees")
-print("about k in a 40 x 20 x 20 volume (i, j, k):")
-grid = coordinates_image((40, 20, 20)) - torch.tensor([19.5, 9.5, 9.5]).reshape(3, 1, 1, 1)
-ball = (grid.norm(dim=0) <= 4.5).float()[None, None]
-turned = module._apply_rigid_transform(
-    ball, torch.tensor([[0.0, 0.0, 30.0]]), torch.zeros(1, 3)
-)[0, 0]
-index = torch.nonzero(turned > 0.5)
-print("  ", (index.max(dim=0).values - index.min(dim=0).values + 1).tolist())
 
 print("\nBatch, history and repeatability:")
 torch.manual_seed(0)

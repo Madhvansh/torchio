@@ -1,12 +1,12 @@
 # title: Resampling at the image border against SimpleITK (issue 1565 and the B-spline fill)
-# refs: main | 1566 | 1564 | 1564+1566 | 1564+1566+1571
+# refs: main | 1566 | 1564 | 1564p | ready | all
 from common import *
 
 FILL = -50.0
 cases = {}
-shape = (14, 12, 9)
+shape = (26, 22, 18)
 cases["finer grid (2 mm to 1 mm)"] = dict(
-    shape=(8, 8, 8),
+    shape=(16, 16, 16),
     affine=make_affine((2, 2, 2)),
     build=lambda order: tio.Resample(1, image_interpolation=order),
     make=lambda out: dict(out_shape=out.spatial_shape, out_affine=out.affine.numpy()),
@@ -53,25 +53,42 @@ cases["one slice, 1 mm in plane to 0.7 mm"] = dict(
     make=lambda out: dict(out_shape=out.spatial_shape, out_affine=out.affine.numpy()),
 )
 
+def positions(case, target):
+    """The input voxel position that SimpleITK reads for each output voxel."""
+    index = coordinates_image(case["shape"]).numpy()
+    return np.stack([sitk_resample(c, case["affine"], fill=-1e6, **target) for c in index])
+
+
+print("Voxels that differ from SimpleITK by more than 1, for intensities from 100 to 1000.")
+print("Inner voxels are read at least 5 voxels away from the border.")
+print("For nearest, positions exactly between two voxels are left out.")
 for order, name in ((1, "linear"), (3, "cubic"), (0, "nearest")):
-    print(f"\n{name}: voxels that differ from SimpleITK by more than 1 (range 100 to 1000)")
+    print(f"\n{name}")
     for label, case in cases.items():
 
         def run(case=case, order=order):
             image = smooth_image(case["shape"])
             subject = tio.Subject(t1=tio.ScalarImage(image, affine=case["affine"]))
-            out = case["build"](order)(subject).t1
-            fill = FILL if "Affine" in str(type(case["build"](order))) else image.min()
+            transform = case["build"](order)
+            out = transform(subject).t1
+            fill = FILL if isinstance(transform, tio.Affine) else image.min()
+            target = case["make"](out)
             want = sitk_resample(
-                image[0].numpy(), case["affine"], order=order, fill=fill, **case["make"](out)
+                image[0].numpy(), case["affine"], order=order, fill=fill, **target
             )
             got = out.data[0].numpy()
-            filled = np.isclose(want, float(fill))
-            wrong = np.abs(got - want) > 1
+            source = positions(case, target)
+            limits = np.array(case["shape"]).reshape(3, 1, 1, 1)
+            use = np.ones(want.shape, dtype=bool)
+            if order == 0:
+                use = (np.abs(source % 1 - 0.5) > 1e-3).all(axis=0)
+            wrong = (np.abs(got - want) > 1) & use
+            inner = ((source >= 5) & (source <= limits - 6)).all(axis=0) & use
+            fills = [np.isclose(a, float(fill), atol=1e-3).sum() for a in (got, want)]
             return (
-                f"{wrong.sum()} of {wrong.size} wrong, largest difference"
-                f" {np.abs(got - want).max():.1f}; filled voxels: torchio"
-                f" {np.isclose(got, float(fill), atol=1e-3).sum()}, SimpleITK {filled.sum()}"
+                f"{wrong.sum()} of {use.sum()} differ (largest {np.abs(got - want)[use].max():.1f}),"
+                f" inner voxels {(wrong & inner).sum()} of {inner.sum()};"
+                f" filled: torchio {fills[0]}, SimpleITK {fills[1]}"
             )
 
         attempt(f"  {label}", run)
@@ -86,16 +103,3 @@ for mode in ("nearest", "linear", "label", "cubic"):
         return dict(zip([round(v, 3) for v in values.tolist()], counts.tolist()))
 
     attempt(f"  {mode}: value -> voxels", labels)
-
-print("\nInteger image (int16, constant 100), 2 mm to 1 mm:")
-constant = tio.Subject(
-    ct=tio.ScalarImage(torch.full((1, 8, 8, 8), 100, dtype=torch.int16), affine=make_affine((2, 2, 2)))
-)
-for mode in ("linear", "cubic"):
-
-    def integers(mode=mode):
-        out = tio.Resample(1, image_interpolation=mode)(constant).ct.data
-        values, counts = out.unique(return_counts=True)
-        return out.dtype, dict(zip(values.tolist(), counts.tolist()))
-
-    attempt(f"  {mode}: value -> voxels", integers)

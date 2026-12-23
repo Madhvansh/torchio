@@ -3,6 +3,9 @@
 CASE names a file in probes/cases. Its comment header says what to compare:
     # title: ...
     # refs: main | 1510 | 1512+1518
+CASE "cross" runs the pairs of cross.txt.
+CASE can also be name@1510 to compare main with those pull requests instead.
+sets.json names groups of pull requests in merge order.
 """
 
 import json
@@ -11,17 +14,21 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 UPSTREAM = "https://github.com/TorchIO-project/torchio.git"
 BASES = {"main": os.environ["MAIN_SHA"], "v1": os.environ["V1_SHA"]}
-CASE = os.environ["CASE"]
+CASE, _, WANTED = os.environ["CASE"].partition("@")
 ROOT = Path.cwd()
 PROBES = Path(__file__).resolve().parent
 REPO = ROOT / "repo"
 TREES = ROOT / "trees"
 OUT = ROOT / "out"
 OUT.mkdir(exist_ok=True)
+SHARED = ROOT / "shared"
+SHARED.mkdir(exist_ok=True)
+SETS = json.loads((PROBES / "sets.json").read_text(encoding="utf-8"))
 HIDDEN = ("GITHUB_", "ACTIONS_", "RUNNER_", "INPUT_")
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(HIDDEN)}
 
@@ -51,31 +58,70 @@ def git(*args, cwd=REPO, check=True):
     return sh(["git", *args], cwd=cwd, check=check)
 
 
-def build_tree(label, base):
-    """Check out the base and merge the pull requests of `label` into it."""
-    tree = TREES / label
+def expand(label):
+    """A label is a set from sets.json or pull requests joined by "+"."""
+    tokens = []
+    for token in SETS.get(label, label.split("+")):
+        tokens += expand(token) if token in SETS else [token]
+    return tokens
+
+
+def build_tree(label, base, tree=None):
+    """Check out the base and merge the pull requests of `label` into it.
+
+    "1549p" merges PR 1549 and then applies probes/patches/1549.patch, a change
+    suggested here. Conflicts are taken from the hand-resolved files in
+    probes/resolved; without one the tree is not built.
+    """
+    tree = tree or TREES / label
     git("worktree", "add", "-q", "--detach", str(tree), base)
     if label in BASES:
-        return tree, ""
-    for number in label.split("+"):
+        return tree, "", []
+    notes = []
+    for token in expand(label):
+        number = token.rstrip("p")
         git("fetch", "-q", "origin", f"+refs/pull/{number}/head:refs/pr/{number}")
         message = f"Merge PR {number}"
         code, _ = git(
             "merge", "--no-ff", "-m", message, f"refs/pr/{number}", cwd=tree, check=False
         )
-        if code == 0:
-            continue
-        _, text = git("diff", "--name-only", "--diff-filter=U", cwd=tree)
-        conflicts = text.split()
-        resolved = PROBES / "resolved" / label / number
-        for name in conflicts:
-            if not (resolved / name).exists():
-                return None, f"PR {number} conflicts in {', '.join(conflicts)}"
-            shutil.copy(resolved / name, tree / name)
-            git("add", name, cwd=tree)
-        git("commit", "-q", "--no-edit", cwd=tree)
-        print(f"{label}: PR {number} merged with a hand-resolved {conflicts}")
-    return tree, ""
+        if code:
+            _, text = git("diff", "--name-only", "--diff-filter=U", cwd=tree)
+            conflicts = text.split()
+            for name in conflicts:
+                found = [
+                    folder / name
+                    for folder in (
+                        PROBES / "resolved" / label / number,
+                        PROBES / "resolved" / "any" / number,
+                    )
+                    if (folder / name).exists()
+                ]
+                if not found:
+                    return None, f"PR {number} conflicts in {', '.join(conflicts)}", notes
+                shutil.copy(found[0], tree / name)
+                git("add", name, cwd=tree)
+            git("commit", "-q", "--no-edit", cwd=tree)
+            notes.append(f"PR {number}: conflict resolved by hand in {', '.join(conflicts)}")
+        if token.endswith("p"):
+            patch = PROBES / "patches" / f"{number}.patch"
+            git("apply", "--index", str(patch), cwd=tree)
+            git("commit", "-q", "-m", f"Suggested change to PR {number}", cwd=tree)
+            _, stat = git("diff", "--stat", "HEAD~1", cwd=tree)
+            notes.append(f"PR {number}: suggested change applied, {stat.strip().splitlines()[-1].strip()}")
+    return tree, "", notes
+
+
+def title_of(ref):
+    if ref in BASES:
+        return ref
+    tokens = expand(ref)
+    names = [
+        f"PR {t.rstrip('p')}" + (" with the suggested change" if t.endswith("p") else "")
+        for t in tokens
+    ]
+    listed = ", ".join(names)
+    return f"{len(tokens)} pull requests together: {listed}" if ref in SETS else listed
 
 
 def main():
@@ -83,6 +129,9 @@ def main():
     text = script.read_text(encoding="utf-8")
     meta = dict(re.findall(r"^# (title|refs|python|setup): (.+)$", text, re.M))
     refs = [ref.strip() for ref in meta["refs"].split("|")]
+    if WANTED:
+        refs = [refs[0], WANTED]
+        meta["title"] += f" ({title_of(WANTED)})"
     base = "v1" if refs[0] == "v1" else "main"
 
     sh(["git", "clone", "-q", UPSTREAM, str(REPO)], cwd=ROOT, check=True)
@@ -103,7 +152,7 @@ def main():
     summary = [f"## {meta['title']}", ""]
     results = {}
     for ref in refs:
-        tree, problem = build_tree(ref, BASES[base])
+        tree, problem, notes = build_tree(ref, BASES[base])
         if tree is None:
             output = problem
         else:
@@ -111,13 +160,19 @@ def main():
             work.mkdir(parents=True)
             shutil.copy(script, work / "probe.py")
             shutil.copy(PROBES / "common.py", work / "common.py")
-            env = ENV | {"PYTHONPATH": str(tree / "src"), "REF": ref}
+            env = ENV | {
+                "PYTHONPATH": str(tree / "src"),
+                "REF": ref,
+                "SHARED": str(SHARED),
+            }
             code, output = sh([str(python), "probe.py"], cwd=work, env=env)
             if code:
                 output += f"\n[exit code {code}]"
+        if notes:
+            output = "\n".join(notes) + "\n" + output
         results[ref] = output
         (OUT / f"{ref}.txt").write_text(output, encoding="utf-8")
-        name = ref if ref in BASES else "PR " + " + PR ".join(ref.split("+"))
+        name = title_of(ref)
         print(f"\n===== {name} =====\n{output}", flush=True)
         shown = output if len(output) < 60000 else output[:60000] + "\n[cut]"
         summary += [f"### {name}", "", "```", shown.rstrip(), "```", ""]
@@ -139,6 +194,54 @@ def main():
             handle.write(report)
 
 
+def cross():
+    """Do the tests of one pull request pass with the source of another?"""
+    sh(["git", "clone", "-q", UPSTREAM, str(REPO)], cwd=ROOT, check=True)
+    git("config", "user.name", "triage")
+    git("config", "user.email", "triage@example.invalid")
+    git("checkout", "-q", "--detach", BASES["main"])
+    sync = ["uv", "sync", "--locked", "--no-default-groups", "--group", "test"]
+    sh([*sync, "--python", "3.13"], check=True)
+    python = REPO / ".venv" / "bin" / "python"
+    summary = ["## The tests of one pull request on the source of another", ""]
+    lines = (PROBES / "cross.txt").read_text(encoding="utf-8").splitlines()
+    pairs = [line.split("|") for line in lines if line.strip() and line[0] != "#"]
+    for index, (tests_of, source) in enumerate(pairs):
+        tests_of, source = tests_of.strip(), source.strip()
+        ref = f"refs/pr/{tests_of}"
+        tree, problem, notes = build_tree(source, BASES["main"], TREES / str(index))
+        if tree is None:
+            summary.append(f"- tests of PR {tests_of} on {title_of(source)}: {problem}")
+            continue
+        git("fetch", "-q", "origin", f"+refs/pull/{tests_of}/head:{ref}")
+        _, text = git("diff", "--name-only", f"{BASES['main']}...{ref}", "--", "tests")
+        files = [f for f in text.split() if f.endswith(".py")]
+        git("checkout", "-q", ref, "--", *files, cwd=tree)
+        xml = OUT / f"cross-{index}.xml"
+        env = ENV | {"PYTHONPATH": str(tree / "src")}
+        run = [str(python), "-m", "pytest", "-q", "-p", "no:sugar", f"--junitxml={xml}"]
+        code, text = sh([*run, *files], cwd=tree, env=env)
+        cases = list(ET.parse(xml).getroot().iter("testcase")) if xml.exists() else []
+        failed = [
+            f"{c.get('name')}: {(bad.get('message') or '').splitlines()[0][:140]}"
+            for c in cases
+            for bad in [c.find("failure") if c.find("failure") is not None else c.find("error")]
+            if bad is not None
+        ]
+        summary.append(
+            f"- tests of PR {tests_of} ({', '.join(files)}) on {title_of(source)}:"
+            f" {len(cases)} run, **{len(failed)} fail** (exit code {code})"
+        )
+        summary += [f"  - `{name}`" for name in failed[:40]]
+        print("\n".join(summary[-1 - len(failed[:40]):]), flush=True)
+    report = "\n".join(summary) + "\n"
+    (OUT / "summary.md").write_text(report, encoding="utf-8")
+    target = os.environ.get("GITHUB_STEP_SUMMARY")
+    if target:
+        with open(target, "a", encoding="utf-8") as handle:
+            handle.write(report)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    main()
+    cross() if CASE == "cross" else main()

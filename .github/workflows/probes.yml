@@ -37,6 +37,7 @@ jobs:
   case:
     name: ${{ matrix.case }}
     needs: select
+    if: needs.select.outputs.cases != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:

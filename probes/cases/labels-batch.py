@@ -1,5 +1,5 @@
 # title: Label transforms on a batch: is each subject treated on its own?
-# refs: main | 1559 | 1572 | 1574 | 1572+1574
+# refs: main | 1559 | 1572 | 1574 | ready
 from common import *
 
 shape = (6, 6, 6)

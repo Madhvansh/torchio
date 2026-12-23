@@ -1,0 +1,38 @@
+diff --git a/src/torchio/transforms/spatial/crop_or_pad.py b/src/torchio/transforms/spatial/crop_or_pad.py
+index 7916cc51..b96a3cfe 100644
+--- a/src/torchio/transforms/spatial/crop_or_pad.py
++++ b/src/torchio/transforms/spatial/crop_or_pad.py
+@@ -564,7 +564,10 @@ class CropOrPad(SpatialTransform):
+     # --- Standard batch path (for SubjectsBatch, Tensor, etc.) ---
+ 
+     def make_params(self, batch: SubjectsBatch) -> dict[str, Any]:
+-        first_images = next(iter(self._get_images(batch).values()))
++        images = self._get_images(batch)
++        if not images:
++            return {"padding": None, "cropping": None}
++        first_images = next(iter(images.values()))
+         spacing = first_images.affines[0].spacing
+ 
+         data_tensor = first_images.data
+diff --git a/src/torchio/transforms/spatial/ensure_shape_multiple.py b/src/torchio/transforms/spatial/ensure_shape_multiple.py
+index 3d4c1689..a834696f 100644
+--- a/src/torchio/transforms/spatial/ensure_shape_multiple.py
++++ b/src/torchio/transforms/spatial/ensure_shape_multiple.py
+@@ -143,6 +143,8 @@ class EnsureShapeMultiple(SpatialTransform):
+ 
+     def make_params(self, batch: SubjectsBatch) -> dict[str, Any]:
+         images = self._get_images(batch)
++        if not images:
++            return {"target_shape": None}
+         first_images = next(iter(images.values()))
+         data_tensor = first_images.data
+         current_shape: TypeThreeInts = (
+@@ -163,6 +165,8 @@ class EnsureShapeMultiple(SpatialTransform):
+         params: dict[str, Any],
+     ) -> SubjectsBatch:
+         target_shape = params["target_shape"]
++        if target_shape is None:
++            return batch
+         crop_or_pad = CropOrPad(
+             target_shape=target_shape,
+             padding_mode=self.padding_mode,

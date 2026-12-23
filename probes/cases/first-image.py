@@ -1,5 +1,5 @@
 # title: Decisions taken from the wrong image when include or exclude is used
-# refs: main | 1549 | 1551 | 1527 | 1522 | 1551+1549 | 1527+1549
+# refs: main | 1549 | 1551 | 1527 | 1522 | 1551+1549 | ready | all
 from common import *
 
 big = torch.rand(1, 20, 20, 20)

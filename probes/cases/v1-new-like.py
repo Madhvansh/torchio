@@ -1,5 +1,5 @@
 # title: Version 1: Image.new_like, custom image classes and the path of an image (issue 1391)
-# refs: v1 | 1445
+# refs: v1 | 1445 | 1445p
 import copy
 import tempfile
 import warnings

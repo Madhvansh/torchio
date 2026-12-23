@@ -1,0 +1,13 @@
+diff --git a/tox.ini b/tox.ini
+index 269c6121..fe33f950 100644
+--- a/tox.ini
++++ b/tox.ini
+@@ -3,6 +3,8 @@ envlist = test, lint, format, types, docs-test, docs-build, prek
+ 
+ [testenv]
+ runner = uv-venv-lock-runner
++# MONAI reads the user name when it is imported
++pass_env = USERNAME
+ 
+ [testenv:test]
+ dependency_groups =

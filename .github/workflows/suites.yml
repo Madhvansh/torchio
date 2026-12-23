@@ -1,0 +1,68 @@
+name: Check groups
+
+# Merges groups of pull requests on the runner and runs upstream's own checks on
+# the result. suites/selection.txt names the groups of this run.
+# No secrets, read-only token, no shared caches. Nothing is pushed.
+
+on:
+  push:
+    branches: [triage]
+    paths: ["suites/**", ".github/workflows/suites.yml"]
+
+permissions:
+  contents: read
+
+env:
+  MAIN_SHA: 9b1be95027567b8587b05f48c22122b1dcac6cc0
+  V1_SHA: 2df37b08b549faec36b3fd327168939ab0fe2982
+
+jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      cases: ${{ steps.read.outputs.cases }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: read
+        run: |
+          python3 -I - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          lines = open("suites/selection.txt", encoding="utf-8").read().split("\n")
+          pairs = [x.split("|") for x in lines if x.strip() and not x.startswith("#")]
+          print("cases=" + json.dumps([{"os": a.strip(), "case": b.strip()} for a, b in pairs]))
+          PY
+  group:
+    name: ${{ matrix.one.case }} on ${{ matrix.one.os }}
+    needs: select
+    if: needs.select.outputs.cases != '[]'
+    runs-on: ${{ matrix.one.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        one: ${{ fromJSON(needs.select.outputs.cases) }}
+    steps:
+      - name: Get the scripts
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: harness-branch
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - name: Check
+        env:
+          CASE: ${{ matrix.one.case }}
+          PYTHONUTF8: "1"
+        run: python harness-branch/suites/suite.py
+      - name: Keep results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: suite-${{ matrix.one.case }}-${{ matrix.one.os }}
+          path: out/
+          retention-days: 90

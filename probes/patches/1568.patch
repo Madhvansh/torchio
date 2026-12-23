@@ -1,0 +1,22 @@
+diff --git a/src/torchio/transforms/parameter_range.py b/src/torchio/transforms/parameter_range.py
+index 366e6cb9..27785ede 100644
+--- a/src/torchio/transforms/parameter_range.py
++++ b/src/torchio/transforms/parameter_range.py
+@@ -382,11 +382,12 @@ def _parse_single(spec: object) -> AxisSpec:
+ def _check_bounds(axes: tuple[AxisSpec, AxisSpec, AxisSpec]) -> None:
+     """Raise if any `(lo, hi)` axis range has `lo > hi`."""
+     for axis in axes:
+-        if isinstance(axis, tuple):
+-            lo, hi = axis
+-            if lo > hi:
+-                msg = f"Range lower bound must be <= upper bound, got ({lo}, {hi})"
+-                raise ValueError(msg)
++        if isinstance(axis, (int, float, Choice, Distribution)):
++            continue
++        lo, hi = axis
++        if lo > hi:
++            msg = f"Range lower bound must be <= upper bound, got ({lo}, {hi})"
++            raise ValueError(msg)
+ 
+ 
+ # ── Convenience constructors ─────────────────────────────────────────

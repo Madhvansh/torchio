@@ -1,5 +1,5 @@
 # title: Affine and elastic together: is the documented order applied? (issue 1491)
-# refs: main | 1498 | 1536
+# refs: main | 1498 | 1536 | ready
 from common import *
 
 # The voxel axes are the world axes here, so that only the order is tested.
@@ -18,12 +18,16 @@ affine_part = sitk_transform(np.linalg.inv(moved))
 
 
 def displacement_field():
-    """The control points on the image grid, as a SimpleITK displacement field."""
-    values = torch.nn.functional.interpolate(
-        control.permute(3, 0, 1, 2)[None], size=shape, mode="trilinear", align_corners=True
-    )[0].double().numpy()
+    """The control points as a coarse SimpleITK displacement field.
+
+    SimpleITK interpolates between the 7 x 7 x 7 points itself, so the field is
+    exact at any position and not only at voxel centers.
+    """
+    values = control.permute(3, 0, 1, 2).double().numpy().copy()
     values[:2] *= -1  # RAS to LPS
-    field = sitk.Compose(*[to_sitk(component, affine) for component in values])
+    steps = (np.array(shape) - 1) / (np.array(control.shape[:3]) - 1)
+    lattice = affine @ np.diag([*steps, 1.0])
+    field = sitk.Compose(*[to_sitk(component, lattice) for component in values])
     return sitk.DisplacementFieldTransform(sitk.Cast(field, sitk.sitkVectorFloat64))
 
 

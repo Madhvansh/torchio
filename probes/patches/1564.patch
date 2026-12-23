@@ -1,0 +1,13 @@
+diff --git a/src/torchio/transforms/spatial/spatial.py b/src/torchio/transforms/spatial/spatial.py
+index d908617b..21b9682a 100644
+--- a/src/torchio/transforms/spatial/spatial.py
++++ b/src/torchio/transforms/spatial/spatial.py
+@@ -1912,7 +1912,7 @@ def _fill_out_of_bounds(
+         dtype=voxel_grid.dtype,
+         device=voxel_grid.device,
+     )
+-    in_bounds = ((voxel_grid > -0.5) & (voxel_grid < sizes - 0.5)).all(dim=-1)
++    in_bounds = ((voxel_grid >= -0.5) & (voxel_grid < sizes - 0.5)).all(dim=-1)
+     in_bounds = rearrange(in_bounds, "b i j k -> b 1 i j k")
+     fill_tensor = _prepare_fill_value(fill_value, sampled)
+     if fill_tensor is None:

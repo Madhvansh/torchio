@@ -1,5 +1,5 @@
 # title: Normalize and Standardize on a batch: statistics of each subject? (issue 1517)
-# refs: main | 1518
+# refs: main | 1518 | 1518p | all
 from common import *
 
 shape = (8, 8, 8)

@@ -1,5 +1,5 @@
 # title: Normalize with only in_min or only in_max (issue 1509)
-# refs: main | 1510 | 1512 | 1537
+# refs: main | 1510 | 1512 | 1537 | all
 from common import *
 
 ct = (torch.arange(1000.0) - 500).reshape(1, 10, 10, 10)  # -500 .. 499

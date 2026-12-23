@@ -28,6 +28,16 @@ if parallel:
         many = compute_histogram_landmarks(paths, num_workers=workers)
         seconds = time.perf_counter() - start
         print(f"num_workers={workers}: same result {torch.equal(many, compute_histogram_landmarks(paths))}, {seconds:.2f} s")
+    print("Twelve images of 160 x 160 x 160 voxels from .nii.gz files, seconds:")
+    big = []
+    for i in range(12):
+        image = tio.ScalarImage(smooth_image((160, 160, 160), seed=i))
+        image.save(folder / f"big{i}.nii.gz")
+        big.append(folder / f"big{i}.nii.gz")
+    for workers in (0, 1, 2, 4):
+        start = time.perf_counter()
+        compute_histogram_landmarks(big, num_workers=workers)
+        print(f"  num_workers={workers}: {time.perf_counter() - start:.1f}")
     masked = dict(masking_method=lambda x: x > x.mean())
     print("with a mask, same result:", torch.equal(compute_histogram_landmarks(images, **masked), compute_histogram_landmarks(images, num_workers=4, **masked)))
     attempt("num_workers=-1", lambda: compute_histogram_landmarks(images, num_workers=-1))

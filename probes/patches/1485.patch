@@ -1,0 +1,58 @@
+diff --git a/src/torchio/transforms/intensity/motion.py b/src/torchio/transforms/intensity/motion.py
+index 61611cf9..ef370f1e 100644
+--- a/src/torchio/transforms/intensity/motion.py
++++ b/src/torchio/transforms/intensity/motion.py
+@@ -95,7 +95,7 @@ class Motion(IntensityTransform):
+         n = self._resolve_n(batch)
+         if n is None:
+             transforms = self._sample_transforms()
+-            return {"transforms": transforms, "axis": self._sample_axis()}
++            return {"transforms": transforms, "axis": self._sample_axis(batch)}
+         keep = self._keep_mask(batch, n)
+         transforms_list: list[Any] = []
+         axis_list: list[int] = []
+@@ -105,14 +105,22 @@ class Motion(IntensityTransform):
+                 axis_list.append(self.axes[0])
+                 continue
+             transforms_list.append(self._sample_transforms())
+-            axis_list.append(self._sample_axis())
++            axis_list.append(self._sample_axis(batch))
+         params = {"transforms": transforms_list, "axis": axis_list}
+         self._tag_batched(params, batch, n, keep, ["transforms", "axis"])
+         return params
+ 
+-    def _sample_axis(self) -> int:
+-        """Sample one k-space segmentation axis."""
+-        return self.axes[int(torch.randint(len(self.axes), (1,)).item())]
++    def _sample_axis(self, batch: SubjectsBatch) -> int:
++        """Sample one k-space segmentation axis that has enough slices."""
++        shapes = [img.data.shape[-3:] for img in self._get_images(batch).values()]
++        usable = [
++            axis
++            for axis in self.axes
++            if all(shape[axis] > self.num_transforms for shape in shapes)
++        ]
++        # Without a usable axis, `_check_segment_sizes` raises a clear error.
++        axes = usable or self.axes
++        return axes[int(torch.randint(len(axes), (1,)).item())]
+ 
+     def _sample_transforms(self) -> MotionTransforms:
+         """Sample one list of rigid sub-transforms."""
+@@ -414,7 +422,7 @@ def _apply_motion_segments(
+ 
+ 
+ def _check_segment_sizes(
+-    spatial_shape: torch.Size,
++    spatial_shape: tuple[int, ...],
+     axes: Tensor,
+     num_segments: int,
+ ) -> None:
+@@ -444,7 +452,7 @@ def _check_segment_sizes(
+ def _segment_mask(
+     segment_index: int,
+     num_segments: int,
+-    spatial_shape: torch.Size,
++    spatial_shape: tuple[int, ...],
+     axes: Tensor,
+     device: torch.device,
+ ) -> Tensor:

@@ -1,5 +1,5 @@
 # title: Resize: does the new affine say where each voxel was read?
-# refs: main | 1520 | 1520+1521
+# refs: main | 1520 | ready
 from common import *
 
 
@@ -67,7 +67,14 @@ for target in ((8, 6, 5), (32, 24, 20)):
         before = tio.LabelMap(seg, affine=OBLIQUE)
         after = tio.Resize(target)(tio.Subject(seg=before)).seg
         shift = np.linalg.norm(centroid(before) - centroid(after))
-        return f"{ok(shift < 0.05)}, moved by {shift:.2f} mm, values {after.data.unique().tolist()}"
+        want = sitk_resample(
+            seg[0].numpy(), OBLIQUE, out_shape=target, out_affine=after.affine.numpy(), order=0
+        )
+        differ = int((after.data[0].numpy() != want).sum())
+        return (
+            f"{ok(differ == 0)}, {differ} of {want.size} voxels differ from SimpleITK;"
+            f" center of the label moved by {shift:.2f} mm, values {after.data.unique().tolist()}"
+        )
 
     attempt(f"  to {target}", label_centroid)
 
