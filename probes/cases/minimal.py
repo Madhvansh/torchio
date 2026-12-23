@@ -34,8 +34,8 @@ print("\n2. ElasticDeformation on a single slice")
 for shape in ((1, 64, 64, 64), (1, 64, 64, 1)):
     image = tio.ScalarImage(torch.rand(shape))
     result = tio.ElasticDeformation()(image)
-    changed = (result.data != image.data).double().mean().item()
-    print(shape, f"- voxels that change: {changed:.0%}")
+    largest = (result.data - image.data).abs().max().item()
+    print(shape, f"- largest change of a voxel: {largest:.4f}")
 # [/2]
 
 print("\n3. Flip")

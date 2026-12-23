@@ -82,6 +82,8 @@ for order, name in ((1, "linear"), (3, "cubic"), (0, "nearest")):
             use = np.ones(want.shape, dtype=bool)
             if order == 0:
                 use = (np.abs(source % 1 - 0.5) > 1e-3).all(axis=0)
+            if not use.any():
+                return "every position lies exactly between two voxels, nothing to compare"
             wrong = (np.abs(got - want) > 1) & use
             inner = ((source >= 5) & (source <= limits - 6)).all(axis=0) & use
             fills = [np.isclose(a, float(fill), atol=1e-3).sum() for a in (got, want)]
