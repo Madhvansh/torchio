@@ -1,5 +1,5 @@
 # title: Resampling at the image border against SimpleITK (issue 1565 and the B-spline fill)
-# refs: main | 1566 | 1564 | 1564p | ready | all
+# refs: main | 1566 | 1566p | 1564 | 1564p | all
 from common import *
 
 FILL = -50.0

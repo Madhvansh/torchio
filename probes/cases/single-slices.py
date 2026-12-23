@@ -1,5 +1,5 @@
 # title: Single slices: does the mask stay with the image, and is the slice deformed only in its plane?
-# refs: main | 1566 | 1566p | 1536 | 1536p | ready
+# refs: main | 1566 | 1566p | 1536 | 1536p | all
 from common import *
 
 FILL = -50.0

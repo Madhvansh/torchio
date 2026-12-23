@@ -1,4 +1,4 @@
-# title: Four faults on main that no pull request covers, as short as possible
+# title: Five faults on main that no pull request covers, as short as possible
 # refs: main | all | everything
 import numpy as np
 import torch
@@ -29,8 +29,17 @@ result = tio.Resample("ct")(subject)
 print("after: ", center(result.ct), center(result.pet))
 # [/1]
 
-print("\n2. Flip")
+print("\n2. ElasticDeformation on a single slice")
 # [2]
+for shape in ((1, 64, 64, 64), (1, 64, 64, 1)):
+    image = tio.ScalarImage(torch.rand(shape))
+    result = tio.ElasticDeformation()(image)
+    changed = (result.data != image.data).double().mean().item()
+    print(shape, f"- voxels that change: {changed:.0%}")
+# [/2]
+
+print("\n3. Flip")
+# [3]
 to_pir = np.array([[0, 0, 1, 0], [-1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 0, 1.0]])
 subject = tio.Subject(
     t1=tio.ScalarImage(torch.rand(1, 4, 4, 4)),
@@ -41,23 +50,23 @@ for name in ("t1", "t2"):
     before, after = subject.images[name], result.images[name]
     flipped = [a for a in range(3) if torch.equal(after.data, before.data.flip(a + 1))]
     print(name, "stored as", "".join(before.affine.orientation), "- flipped axis", flipped)
-# [/2]
+# [/3]
 
-print("\n3. LabelsToImage and Crop in one Compose")
-# [3]
+print("\n4. LabelsToImage and Crop in one Compose")
+# [4]
 labels = tio.LabelMap(torch.ones(1, 10, 10, 10), affine=np.diag([2, 2, 2, 1.0]))
 subject = tio.Subject(seg=labels)
 crop = tio.Crop(cropping=(1, 0, 0, 0, 0, 0))
 print("crop:                       ", crop(subject).seg.origin)
 print("labels to image, then crop: ", tio.Compose([tio.LabelsToImage(), crop])(subject).seg.origin)
-# [/3]
+# [/4]
 
-print("\n4. CropOrPad")
-# [4]
+print("\n5. CropOrPad")
+# [5]
 subject = tio.Subject(
     small=tio.ScalarImage(torch.rand(1, 10, 10, 10)),
     big=tio.ScalarImage(torch.rand(1, 20, 20, 20)),
 )
 result = tio.CropOrPad(16)(subject)
 print(result.small.spatial_shape, result.big.spatial_shape)
-# [/4]
+# [/5]

@@ -1,14 +1,6 @@
 # runner | group of pull requests @ steps
-ubuntu-24.04 | ready@full
 ubuntu-24.04 | all@full
 ubuntu-24.04 | everything@full
 ubuntu-24.04 | 1512p@full
-ubuntu-24.04 | 1536p@full
-ubuntu-24.04 | 1566p@full
-ubuntu-24.04 | 1529p@full
-ubuntu-24.04 | 1538p@full
-ubuntu-24.04 | 1562p@full
 ubuntu-24.04 | 1518p@full
-ubuntu-24.04 | 1485p@full
-ubuntu-24.04 | v1set@full
-windows-2025 | ready@suite
+windows-2025 | all@suite

@@ -1,5 +1,5 @@
 # title: Normalize with one bound, on a patch that lies entirely outside it
-# refs: main | 1512 | 1512p | 1510 | 1537 | 1518 | 1518p
+# refs: main | 1512 | 1512p | 1510 | 1537 | all
 from common import *
 
 air = torch.full((1, 4, 4, 4), -1000.0)

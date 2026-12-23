@@ -1,5 +1,5 @@
 # title: Affine and elastic together: is the documented order applied? (issue 1491)
-# refs: main | 1498 | 1536 | ready
+# refs: main | 1498 | 1536 | 1536p
 from common import *
 
 # The voxel axes are the world axes here, so that only the order is tested.

@@ -1,5 +1,5 @@
 # title: Images with one slice, moved by Affine or brought to a 3D grid, against SimpleITK
-# refs: main | 1566 | ready
+# refs: main | 1566 | 1566p | all
 from common import *
 
 FILL = -50.0

@@ -1,8 +1,8 @@
 diff --git a/src/torchio/transforms/intensity/normalize.py b/src/torchio/transforms/intensity/normalize.py
-index 245e03b5..603a2413 100644
+index 245e03b5..eee75c83 100644
 --- a/src/torchio/transforms/intensity/normalize.py
 +++ b/src/torchio/transforms/intensity/normalize.py
-@@ -189,15 +189,15 @@ class Normalize(IntensityTransform):
+@@ -189,7 +189,7 @@ class Normalize(IntensityTransform):
                  value = in_ranges[name]
                  # A plain tuple means the range is shared across the whole
                  # batch (per_instance=False, or a single-subject call).
@@ -11,16 +11,6 @@ index 245e03b5..603a2413 100644
  
              in_min, in_max = _broadcast_ranges(ranges, data)
              in_range = in_max - in_min
--            degenerate = in_range == 0
-+            degenerate = in_range <= 0
-             if bool(degenerate.any()):
-                 flat = degenerate.flatten().nonzero().flatten().tolist()
-                 warnings.warn(
--                    f'Cannot rescale "{name}": input range is zero'
-+                    f'Cannot rescale "{name}": input range is zero or negative'
-                     f" for sample(s) {flat}.",
-                     RuntimeWarning,
-                     stacklevel=2,
 @@ -254,9 +254,12 @@ class Normalize(IntensityTransform):
          """
          if self.masking_method is None:
@@ -36,7 +26,7 @@ index 245e03b5..603a2413 100644
          # String key: look up a LabelMap in the batch.
          if isinstance(self.masking_method, str):
              key = self.masking_method
-@@ -321,13 +324,13 @@ class _RescaleInverse(IntensityTransform):
+@@ -321,7 +324,7 @@ class _RescaleInverse(IntensityTransform):
                  # (per_instance=False), so replicate it to match the batch
                  # size before restoring.
                  value = self._in_ranges[name]
@@ -45,13 +35,6 @@ index 245e03b5..603a2413 100644
              else:
                  continue
  
-             in_min, in_max = _broadcast_ranges(ranges, data)
-             in_range = in_max - in_min
--            degenerate = in_range == 0
-+            degenerate = in_range <= 0
-             if bool(degenerate.all()):
-                 continue
-             in_range = torch.where(degenerate, torch.ones_like(in_range), in_range)
 @@ -358,6 +361,15 @@ class _RescaleInverse(IntensityTransform):
          return batch
  

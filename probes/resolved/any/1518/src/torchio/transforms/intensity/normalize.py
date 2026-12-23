@@ -156,6 +156,13 @@ class Normalize(IntensityTransform):
                         low = float(compute_quantile(values, pct_low / 100.0).item())
                     if high is None:
                         high = float(compute_quantile(values, pct_high / 100.0).item())
+                    if high <= low:
+                        # Every value lies beyond the given bound and is clipped
+                        # to it. Any positive range gives `out_min` or `out_max`.
+                        if explicit_min is not None:
+                            high = low + 1.0
+                        elif explicit_max is not None:
+                            low = high - 1.0
                     ranges.append((low, high))
                 in_ranges[name] = ranges if n is not None else ranges[0]
             params["_in_ranges"] = in_ranges
