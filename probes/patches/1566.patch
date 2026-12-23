@@ -1,0 +1,60 @@
+diff --git a/src/torchio/transforms/spatial/spatial.py b/src/torchio/transforms/spatial/spatial.py
+index 9667a9bb..7642db3c 100644
+--- a/src/torchio/transforms/spatial/spatial.py
++++ b/src/torchio/transforms/spatial/spatial.py
+@@ -1257,9 +1257,13 @@ def _resample_image_batch(
+         # Antialias: blur ScalarImages before downsampling.
+         if antialias and not is_label:
+             data = _antialias_batch(data, input_affine, output_affine)
+-        if not is_label and interpolation == "linear":
+-            img_batch.data = _sample_linear_intensity(
+-                data, grid, input_shape=input_shape, fill_value=fill_value
++        if interpolation in _TORCH_INTERPOLATION_MODE:
++            img_batch.data = _sample_within_extent(
++                data,
++                grid,
++                input_shape=input_shape,
++                mode=_TORCH_INTERPOLATION_MODE[interpolation],
++                fill_value=fill_value,
+             )
+         else:
+             sampler = _sample_batch if per_sample is None else _sample_batch_per_sample
+@@ -1547,6 +1551,12 @@ def _build_sampling_grid(
+     if control_points is None:
+         return _apply_voxel_mapping(output_coords, mapping)
+ 
++    # A single slice is only deformed within its plane.
++    flat = [i for i in range(3) if input_shape[i] == output_shape[i] == 1]
++    if flat:
++        control_points = control_points.clone()
++        control_points[..., flat] = 0
++
+     output_spacing = np.asarray(output_affine.spacing, dtype=np.float64)
+     if max_displacement is None:
+         max_displacement = _max_abs_displacement(control_points)
+@@ -1829,21 +1839,22 @@ def _voxel_coordinates_to_grid_batched(
+     return rearrange(grid, "b i j k d -> b k j i d")
+ 
+ 
+-def _sample_linear_intensity(
++def _sample_within_extent(
+     data: Tensor,
+     voxel_grid: Tensor,
+     *,
+     input_shape: TypeThreeInts,
++    mode: str,
+     fill_value: float | Tensor,
+ ) -> Tensor:
+-    """Linearly sample scalar images within ITK's half-voxel extent."""
++    """Sample images and label maps within ITK's half-voxel extent."""
+     if voxel_grid.ndim == 4:
+         voxel_grid = voxel_grid.unsqueeze(0)
+     grid = _voxel_coordinates_to_grid_batched(voxel_grid, input_shape)
+     sampled = functional.grid_sample(
+         rearrange(data, "b c i j k -> b c k j i").float(),
+         grid.expand(data.shape[0], -1, -1, -1, -1),
+-        mode="bilinear",
++        mode=mode,
+         padding_mode="border",
+         align_corners=True,
+     )

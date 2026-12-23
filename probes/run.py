@@ -104,7 +104,9 @@ def build_tree(label, base, tree=None):
             git("commit", "-q", "--no-edit", cwd=tree)
             notes.append(f"PR {number}: conflict resolved by hand in {', '.join(conflicts)}")
         if token.endswith("p"):
-            patch = PROBES / "patches" / f"{number}.patch"
+            patch = PROBES / "patches" / label / f"{number}.patch"
+            if not patch.exists():
+                patch = PROBES / "patches" / f"{number}.patch"
             git("apply", "--index", str(patch), cwd=tree)
             git("commit", "-q", "-m", f"Suggested change to PR {number}", cwd=tree)
             _, stat = git("diff", "--stat", "HEAD~1", cwd=tree)

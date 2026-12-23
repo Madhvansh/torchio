@@ -1,0 +1,41 @@
+diff --git a/docs/how-to/custom-transform.md b/docs/how-to/custom-transform.md
+index 67bc5b4a..2521d8a9 100644
+--- a/docs/how-to/custom-transform.md
++++ b/docs/how-to/custom-transform.md
+@@ -80,13 +80,17 @@ class Offset(tio.IntensityTransform):
+         self.max_offset = max_offset
+ 
+     def make_params(self, batch):
+-        offsets = torch.empty(len(batch)).uniform_(-self.max_offset, self.max_offset)
+-        return {"offsets": offsets.tolist()}
++        n = len(batch)
++        offsets = torch.empty(n).uniform_(-self.max_offset, self.max_offset)
++        params = {"offsets": offsets.tolist()}
++        self._tag_batched(params, batch, n, None, ["offsets"])
++        return params
+ 
+     def apply_transform(self, batch, params):
+         offsets = torch.tensor(params["offsets"]).view(-1, 1, 1, 1, 1)
+         for _, img_batch in self._get_images(batch).items():
+-            img_batch.data = img_batch.data + offsets.to(img_batch.data)
++            data = img_batch.data.float()
++            img_batch.data = data + offsets.to(data)
+         return batch
+ 
+ 
+@@ -100,9 +104,12 @@ for batch in loader:
+ ```
+ 
+ The `view(-1, 1, 1, 1, 1)` reshapes the per-subject vector so that it
+-broadcasts over channels and spatial dimensions. The `.to(img_batch.data)`
+-call keeps the offsets on the same device and dtype as the image, which
+-matters on GPU and with half precision.
++broadcasts over channels and spatial dimensions. The image is converted to
++`float` first, because an offset of 0.3 would be lost in an integer image.
++The `.to(data)` call moves the offsets to the device of the image.
++
++`_tag_batched` says that `offsets` holds one value per subject. When the
++batch is split again, each subject keeps only its own value in its history.
+ 
+ ## What the base class already handles
+ 

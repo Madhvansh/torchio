@@ -1,0 +1,14 @@
+diff --git a/src/torchio/transforms/spatial/spatial.py b/src/torchio/transforms/spatial/spatial.py
+index 15933903..543b99ea 100644
+--- a/src/torchio/transforms/spatial/spatial.py
++++ b/src/torchio/transforms/spatial/spatial.py
+@@ -1607,7 +1607,8 @@ def _build_sampling_grid(
+         control_shape = control_points.shape[:3]
+         to_control = torch.tensor(
+             [
+-                (n - 1) / max(s - 1, 1)
++                # A single slice reads the first layer, as when upsampling.
++                (n - 1) / (s - 1) if s > 1 else 0.0
+                 for n, s in zip(control_shape, output_shape, strict=True)
+             ],
+             dtype=torch.float32,

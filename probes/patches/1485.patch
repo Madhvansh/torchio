@@ -1,5 +1,5 @@
 diff --git a/src/torchio/transforms/intensity/motion.py b/src/torchio/transforms/intensity/motion.py
-index 61611cf9..ef370f1e 100644
+index 61611cf9..8ba15fad 100644
 --- a/src/torchio/transforms/intensity/motion.py
 +++ b/src/torchio/transforms/intensity/motion.py
 @@ -95,7 +95,7 @@ class Motion(IntensityTransform):
@@ -11,7 +11,7 @@ index 61611cf9..ef370f1e 100644
          keep = self._keep_mask(batch, n)
          transforms_list: list[Any] = []
          axis_list: list[int] = []
-@@ -105,14 +105,22 @@ class Motion(IntensityTransform):
+@@ -105,14 +105,24 @@ class Motion(IntensityTransform):
                  axis_list.append(self.axes[0])
                  continue
              transforms_list.append(self._sample_transforms())
@@ -34,11 +34,13 @@ index 61611cf9..ef370f1e 100644
 +        ]
 +        # Without a usable axis, `_check_segment_sizes` raises a clear error.
 +        axes = usable or self.axes
++        if len(axes) == 1:
++            return axes[0]  # Leaves the random numbers as they were.
 +        return axes[int(torch.randint(len(axes), (1,)).item())]
  
      def _sample_transforms(self) -> MotionTransforms:
          """Sample one list of rigid sub-transforms."""
-@@ -414,7 +422,7 @@ def _apply_motion_segments(
+@@ -414,7 +424,7 @@ def _apply_motion_segments(
  
  
  def _check_segment_sizes(
@@ -47,7 +49,7 @@ index 61611cf9..ef370f1e 100644
      axes: Tensor,
      num_segments: int,
  ) -> None:
-@@ -444,7 +452,7 @@ def _check_segment_sizes(
+@@ -444,7 +454,7 @@ def _check_segment_sizes(
  def _segment_mask(
      segment_index: int,
      num_segments: int,

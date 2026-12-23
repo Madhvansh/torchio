@@ -1,0 +1,16 @@
+diff --git a/src/torchio/transforms/label/one_hot.py b/src/torchio/transforms/label/one_hot.py
+index fb3d12f1..7d5d76f5 100644
+--- a/src/torchio/transforms/label/one_hot.py
++++ b/src/torchio/transforms/label/one_hot.py
+@@ -93,5 +93,10 @@ class _OneHotInverse(Transform):
+         for _name, img_batch in self._get_images(batch).items():
+             if not img_batch.is_label:
+                 continue
+-            img_batch.data = img_batch.data.argmax(dim=1, keepdim=True).float()
++            data = img_batch.data
++            # Encoding a single class gives one channel of ones. Any other
++            # map with one channel holds labels that were never encoded.
++            if data.shape[1] == 1 and not bool((data == 1).all()):
++                continue
++            img_batch.data = data.argmax(dim=1, keepdim=True).float()
+         return batch

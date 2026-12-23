@@ -1,9 +1,20 @@
 diff --git a/src/torchio/data/image.py b/src/torchio/data/image.py
-index 649948f3..e2ba4672 100644
+index 649948f3..e96d602b 100644
 --- a/src/torchio/data/image.py
 +++ b/src/torchio/data/image.py
-@@ -256,6 +256,8 @@ class Image(dict[str, object]):
+@@ -6,6 +6,7 @@ from collections.abc import Callable
+ from collections.abc import Sequence
+ from pathlib import Path
+ from typing import TYPE_CHECKING
++from typing import Any
+ from typing import TypeGuard
+ from typing import cast
+ from typing import overload
+@@ -254,8 +255,11 @@ class Image(dict[str, object]):
+                 type=self.type,
+                 check_nans=self.check_nans,
                  reader=self.reader,
++                **cast(dict[str, Any], extra_kwargs),
              )
          new_image.path = self.path
 +        new_image[PATH] = self[PATH]
@@ -11,6 +22,27 @@ index 649948f3..e2ba4672 100644
          for key, value in extra_kwargs.items():
              new_image[key] = value
          return new_image
+@@ -867,17 +871,15 @@ class Image(dict[str, object]):
+         """
+         if affine is None:
+             affine = self.affine
+-        new_image = type(self)(
++        extra = {k: v for k, v in self.items() if k not in PROTECTED_KEYS}
++        return type(self)(
+             tensor=tensor,
+             affine=affine,
+             type=self.type,
+             check_nans=self.check_nans,
+             reader=self.reader,
++            **cast(dict[str, Any], extra),
+         )
+-        for key, value in self.items():
+-            if key not in PROTECTED_KEYS:
+-                new_image[key] = value
+-        return new_image
+ 
+     def plot(self, return_fig: bool = False, **kwargs) -> None | Figure:
+         """Plot image."""
 diff --git a/src/torchio/transforms/preprocessing/spatial/crop.py b/src/torchio/transforms/preprocessing/spatial/crop.py
 index 8d0c1e09..07ceec46 100644
 --- a/src/torchio/transforms/preprocessing/spatial/crop.py

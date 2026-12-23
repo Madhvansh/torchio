@@ -1,2 +1,12 @@
 # scripts of this run; name@1510 compares main with that pull request
-minimal
+single-slices
+single-slices-v1
+standardize-details
+dark-patch
+one-hot-prediction
+cut-download
+guide-integers
+motion-border
+batch-orientations
+v1-image-items
+motion-seed

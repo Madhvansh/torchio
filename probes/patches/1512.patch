@@ -1,0 +1,25 @@
+diff --git a/src/torchio/transforms/intensity/normalize.py b/src/torchio/transforms/intensity/normalize.py
+index 934a5f95..512d42f9 100644
+--- a/src/torchio/transforms/intensity/normalize.py
++++ b/src/torchio/transforms/intensity/normalize.py
+@@ -176,9 +176,9 @@ class Normalize(IntensityTransform):
+                 in_min, in_max = in_ranges[name]
+ 
+             in_range = in_max - in_min
+-            if in_range == 0:
++            if in_range <= 0:
+                 warnings.warn(
+-                    f'Cannot rescale "{name}": input range is zero.',
++                    f'Cannot rescale "{name}": input range is zero or negative.',
+                     RuntimeWarning,
+                     stacklevel=2,
+                 )
+@@ -283,7 +283,7 @@ class _RescaleInverse(IntensityTransform):
+                 continue
+ 
+             in_range = in_max - in_min
+-            if in_range == 0:
++            if in_range <= 0:
+                 continue
+ 
+             data = img_batch.data.float()

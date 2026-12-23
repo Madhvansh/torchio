@@ -1,0 +1,18 @@
+diff --git a/src/torchio/download.py b/src/torchio/download.py
+index 20cd86e7..481846a6 100644
+--- a/src/torchio/download.py
++++ b/src/torchio/download.py
+@@ -95,7 +95,12 @@ def download_url(
+ 
+                 request.urlretrieve(download_url, fpath, reporthook=_reporthook)
+ 
+-        _try_download(url)
++        try:
++            _try_download(url)
++        except BaseException:
++            # The next call would take a partial file for a complete one.
++            Path(fpath).unlink(missing_ok=True)
++            raise
+         if not check_integrity(fpath, md5):
+             msg = f"File not found or corrupted: {fpath}"
+             raise RuntimeError(msg)
