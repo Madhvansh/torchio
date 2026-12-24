@@ -1,2 +1,6 @@
 # scripts of this run; name@1510 compares main with that pull request
-affine-elastic-order-v1
+suggested-tests
+normalize-batch@1518
+standardize-details@1518
+first-image@1549
+include-typo@1549

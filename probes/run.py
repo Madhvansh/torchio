@@ -72,6 +72,8 @@ def build_tree(label, base, tree=None):
     "1549p" merges PR 1549 and then applies probes/patches/1549.patch, a change
     suggested here. Conflicts are taken from the hand-resolved files in
     probes/resolved; without one the tree is not built.
+    "1549t" applies probes/patches/1549-tests.patch, suggested tests.
+    "1549-02f6165" merges that commit of PR 1549 and not its newest one.
     """
     tree = tree or TREES / label
     git("worktree", "add", "-q", "--detach", str(tree), base)
@@ -79,11 +81,11 @@ def build_tree(label, base, tree=None):
         return tree, "", []
     notes = []
     for token in expand(label):
-        number = token.rstrip("p")
+        number, _, commit = token.rstrip("pt").partition("-")
         git("fetch", "-q", "origin", f"+refs/pull/{number}/head:refs/pr/{number}")
         message = f"Merge PR {number}"
         code, _ = git(
-            "merge", "--no-ff", "-m", message, f"refs/pr/{number}", cwd=tree, check=False
+            "merge", "--no-ff", "-m", message, commit or f"refs/pr/{number}", cwd=tree, check=False
         )
         if code:
             _, text = git("diff", "--name-only", "--diff-filter=U", cwd=tree)
@@ -103,6 +105,10 @@ def build_tree(label, base, tree=None):
                 git("add", name, cwd=tree)
             git("commit", "-q", "--no-edit", cwd=tree)
             notes.append(f"PR {number}: conflict resolved by hand in {', '.join(conflicts)}")
+        if token.endswith("t"):
+            git("apply", "--index", str(PROBES / "patches" / f"{number}-tests.patch"), cwd=tree)
+            git("commit", "-q", "-m", f"Suggested tests for PR {number}", cwd=tree)
+            notes.append(f"PR {number}: suggested tests added")
         if token.endswith("p"):
             patch = PROBES / "patches" / label / f"{number}.patch"
             if not patch.exists():
@@ -125,7 +131,9 @@ def title_of(ref):
         return ref
     tokens = expand(ref)
     names = [
-        f"PR {t.rstrip('p')}" + (" with the suggested change" if t.endswith("p") else "")
+        f"PR {t.rstrip('pt').replace('-', ' at commit ')}"
+        + (" with the suggested change" if t.endswith("p") else "")
+        + (" with the suggested tests" if t.endswith("t") else "")
         for t in tokens
     ]
     listed = ", ".join(names)
@@ -172,6 +180,7 @@ def main():
                 "PYTHONPATH": str(tree / "src"),
                 "REF": ref,
                 "SHARED": str(SHARED),
+                "PATCHES": str(PROBES / "patches"),
             }
             code, output = sh([str(python), "probe.py"], cwd=work, env=env)
             if code:
