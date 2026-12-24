@@ -1,6 +1,3 @@
 # scripts of this run; name@1510 compares main with that pull request
 resample-per-image
-resample-two-images@1580
-minimal@1580
-broad@1580
-cross
+broad@1580p

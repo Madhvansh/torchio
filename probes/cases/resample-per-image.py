@@ -1,5 +1,5 @@
 # title: Resample on a subject whose images have different grids, compared with SimpleITK
-# refs: main | 1580
+# refs: main | 1580 | 1580p
 """Two oblique images of the same head-like content, stored on different grids."""
 
 import itertools
@@ -113,7 +113,18 @@ for index, one in enumerate(alone):
     difference = (together[index].t1.data - want).abs().max().item()
     print(f"  subject {index}: {ok(difference < 0.01)}, largest difference from the same subject alone {difference:.1f}")
 
-print("\n6. Time for four images on one grid of 160 x 160 x 160 voxels (median of 5)")
+print("\n6. An image made by LabelsToImage and its label map, then resampled in the same Compose")
+values = [float(v) for v in integers.unique()]
+synthetic = tio.LabelsToImage(mean=values, std=[0.0] * len(values))  # each voxel gets its label as intensity
+for label, target in (("Resample(1.5)", 1.5), ("Resample((shape, affine))", (OUT_SHAPE, OUT))):
+    resample = tio.Resample(target, image_interpolation="nearest", default_pad_value=0)
+    alone = resample(tio.Subject(seg=tio.LabelMap(integers, affine=PET)))
+    result = tio.Compose([synthetic, resample])(tio.Subject(seg=tio.LabelMap(integers, affine=PET)))
+    for key in ("seg", "image_from_labels"):
+        off = (result.images[key].data.float() != alone.seg.data.float()).float().mean().item()
+        print(f"  {label}, {key}: {ok(off == 0)}, {off:.0%} of the voxels differ from the label map resampled alone")
+
+print("\n7. Time for four images on one grid of 160 x 160 x 160 voxels (median of 5)")
 volume = smooth_image((160, 160, 160))
 four = tio.Subject(**{f"t{i}": tio.ScalarImage(volume.clone()) for i in range(4)})
 for label, transform in (
