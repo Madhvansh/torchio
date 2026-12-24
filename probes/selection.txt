@@ -1,6 +1,6 @@
 # scripts of this run; name@1510 compares main with that pull request
-suggested-tests
-normalize-batch@1518
-standardize-details@1518
-first-image@1549
-include-typo@1549
+resample-per-image
+resample-two-images@1580
+minimal@1580
+broad@1580
+cross
