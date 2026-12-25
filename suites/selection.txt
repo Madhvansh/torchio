@@ -1,4 +1,2 @@
 # runner | group of pull requests @ steps
-ubuntu-24.04 | 1566@full
-ubuntu-24.04 | ready2+1582+1566@full
-ubuntu-24.04 | 1536p+1566+1564p+1582@suite
+ubuntu-24.04 | 1582p@full

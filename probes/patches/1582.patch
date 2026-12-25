@@ -1,0 +1,24 @@
+diff --git a/src/torchio/transforms/spatial/spatial.py b/src/torchio/transforms/spatial/spatial.py
+index 66a8071..4d417fd 100644
+--- a/src/torchio/transforms/spatial/spatial.py
++++ b/src/torchio/transforms/spatial/spatial.py
+@@ -2717,12 +2717,13 @@ def _deserialize_original(mapping: dict[str, Any]) -> dict[str, TypeTargetSpace]
+     Raises:
+         RuntimeError: If any image is missing its recorded space.
+     """
+-    spaces = {
+-        name: _deserialize_space(serialized) for name, serialized in mapping.items()
+-    }
+-    if any(space is None for space in spaces.values()):
+-        msg = "Spatial inverse needs the original output space"
+-        raise RuntimeError(msg)
++    spaces: dict[str, TypeTargetSpace] = {}
++    for name, serialized in mapping.items():
++        space = _deserialize_space(serialized)
++        if space is None:
++            msg = "Spatial inverse needs the original output space"
++            raise RuntimeError(msg)
++        spaces[name] = space
+     return spaces
+ 
+ 
