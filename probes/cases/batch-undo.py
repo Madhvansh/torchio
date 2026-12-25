@@ -38,6 +38,10 @@ def subjects():
     ]
 
 
+def only_ct():
+    return [tio.Subject(ct=s.ct) for s in subjects()]
+
+
 def batch(items=None):
     return tio.SubjectsBatch.from_subjects(items or subjects())
 
@@ -46,7 +50,7 @@ def compare(got, want, limit=0.01):
     """The largest difference over three subjects with two images each."""
     worst, grids = 0.0, True
     for a, b in zip(got, want, strict=True):
-        for name in SHAPES:
+        for name in a.images:
             x, y = a.images[name], b.images[name]
             if tuple(x.spatial_shape) != tuple(y.spatial_shape):
                 shapes = f"{tuple(x.spatial_shape)} instead of {tuple(y.spatial_shape)}"
@@ -57,14 +61,13 @@ def compare(got, want, limit=0.01):
 
 
 def on_their_grids(got):
-    want = subjects()
+    pairs = [(a.images[n], b.images[n]) for a, b in zip(got, subjects(), strict=True) for n in a.images]
     right = sum(
-        tuple(a.images[n].spatial_shape) == tuple(b.images[n].spatial_shape)
-        and np.allclose(a.images[n].affine.numpy(), b.images[n].affine.numpy(), atol=1e-4)
-        for a, b in zip(got, want, strict=True)
-        for n in SHAPES
+        tuple(x.spatial_shape) == tuple(y.spatial_shape)
+        and np.allclose(x.affine.numpy(), y.affine.numpy(), atol=1e-4)
+        for x, y in pairs
     )
-    return f"{ok(right == 6)}, {right} of 6 images back on their own grid"
+    return f"{ok(right == len(pairs))}, {right} of {len(pairs)} images back on their own grid"
 
 
 print("\n1. Resample to one given grid: a subject in the batch against the same subject alone")
@@ -87,12 +90,14 @@ transforms = {
     "ElasticDeformation()": lambda **k: tio.ElasticDeformation(default_pad_value=0, **k),
 }
 for label, build in transforms.items():
+    # Affine and elastic parts need one grid per subject, so they get the CT alone.
+    items = subjects if label.startswith("Resample") else only_ct
     for instance in (True, False):
 
         def done():
             torch.manual_seed(3)
             np.random.seed(3)
-            return build(per_instance=instance)(batch())
+            return build(per_instance=instance)(batch(items()))
 
         def saved():
             out = done()
@@ -131,3 +136,17 @@ print("\n5. Left as on main, to compare: the output shape comes from the first s
 sizes = [tuple(s.images["ct"].spatial_shape) for s in tio.Resample(1.0)(batch()).unbatch()]
 alone = [tuple(tio.Resample(1.0)(s).images["ct"].spatial_shape) for s in subjects()]
 print(f"  Resample(1.0): in the batch {sizes}, alone {alone}")
+
+print("\n6. A fixed rotation and shift, CT alone: a subject in the batch against the same subject alone")
+for instance in (True, False):
+    fixed = dict(degrees=(10, 10), scales=(1, 1), translation=(3, 3), default_pad_value=0, per_instance=instance)
+    for label, transform in (("Affine", tio.Affine(**fixed)), ("Spatial with a target", tio.Spatial(target=TARGET, **fixed))):
+        name = f"  {label}, per_instance={instance}"
+        attempt(name, lambda: compare(transform(batch(only_ct())).unbatch(), [transform(s) for s in only_ct()]))
+        attempt(
+            f"{name}, undone",
+            lambda: compare(
+                transform(batch(only_ct())).apply_inverse_transform().unbatch(),
+                [transform(s).apply_inverse_transform() for s in only_ct()],
+            ),
+        )
