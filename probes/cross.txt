@@ -1,4 +1,8 @@
-# The test files of one pull request, run on the source of another.
-# tests of | source of
-1580 | main
-1580 | 1536p+1566p+1564p
+# tests of this pull request | on the source of
+1571 | main
+1571 | 1571
+1566 | main
+1566 | 1566
+1582 | main
+1582 | 1580
+1582 | 1582
